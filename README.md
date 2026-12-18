@@ -53,3 +53,18 @@ resizes and splits; `CT_PANEL_WIDTH` sets another width.
 `↑ ↓` move · `tab` Next / Tree · `enter` full node · `a` answer · `y` accept / done / still holds ·
 `x` reject / send back · `c` decide · `t` talk · `w` ask the agent to work on it · `n` new agent ·
 `+` sub-task · `e` note · `m` your intercom inbox · `s` sync · `?` help · `q` quit
+
+## While you were away
+
+```toml
+[[keys.command]]
+key = "prefix+shift+a"
+type = "plugin_action"
+command = "andree37.ct.away"
+description = "what every Claude did while you were away"
+```
+
+A popup with every Claude herdr runs, the ones waiting on you first (with their question), and for each
+what it did since you last closed the popup: prompts, busy time, files and lines changed, chapters.
+Enter goes to that agent; `q` or Esc closes it.
+
