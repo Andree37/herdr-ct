@@ -11,6 +11,8 @@ case "$f" in
 *) f="$PWD/$f" ;;
 esac
 dir=$(dirname "$f")
+# the real folder (git gives its top level without symlinks, like /private/tmp)
+[ -d "$dir" ] && dir=$(cd "$dir" && pwd -P) && f="$dir/$(basename "$f")"
 if [ -d "$dir" ] && root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
     cd "$root" || exit 1
     rel=${f#"$root"/}
