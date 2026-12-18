@@ -29,6 +29,24 @@ description = "code-tree beside this agent"
 The pane opens in the focused pane's folder, so it shows that project's `.tree/`. Close it like any pane;
 nothing keeps running.
 
+## The panel
+
+A narrow pane on the right of each tab with a Claude: `ct panel --live`, a short read of that tab's
+conversation (what waits for you, the chapters, where Claude is now, the latest decisions).
+
+```toml
+[[keys.command]]
+key = "prefix+shift+b"
+type = "plugin_action"
+command = "andree37.ct.panel"
+description = "code-tree panel in every tab (show or hide)"
+```
+
+The key shows it in every tab with a Claude, or, pressed in a tab that shows one, closes them all.
+Shown or hidden is remembered: while shown, a tab that gets a Claude gets a panel too, and it comes
+back after a restart. Focus it like any pane; `j`/`k` move, `Enter` opens or closes a chapter or opens
+`ct see` at a prompt in a popup, `q` closes it. `CT_PANEL_WIDTH` sets its width (default 44 columns).
+
 ## Keys (in the pane)
 
 `↑ ↓` move · `tab` Next / Tree · `enter` full node · `a` answer · `y` accept / done / still holds ·

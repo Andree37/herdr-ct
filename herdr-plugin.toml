@@ -1,6 +1,6 @@
 id = "andree37.ct"
 name = "code-tree"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.9.0"
 description = "A live code-tree pane beside your agent: answer, accept, decide and talk to it about each node"
 platforms = ["linux", "macos"]
@@ -28,3 +28,24 @@ command = ["sh", "open.sh", "down"]
 id = "open-tab"
 title = "code-tree in a new tab"
 command = ["sh", "open.sh", "tab"]
+
+# The panel: a short read of the tab's conversation in a narrow pane on the
+# right (ct panel --live). The panel action shows or hides it in every tab; when
+# shown, tabs that get a Claude get one too, and it comes back after a restart.
+[[panes]]
+id = "panel"
+title = "code-tree panel"
+placement = "split"
+command = ["sh", "-c", "PATH=\"$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH\" exec ct panel --live"]
+
+[[actions]]
+id = "panel"
+title = "code-tree panel in every tab (show or hide)"
+command = ["sh", "panel.sh", "toggle"]
+
+[[events]]
+on = "pane.agent_detected"
+command = ["sh", "panel.sh", "ensure"]
+
+[[startup]]
+command = ["sh", "panel.sh", "ensure"]
