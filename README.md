@@ -45,7 +45,8 @@ description = "code-tree panel in every tab (show or hide)"
 The key shows it in every tab with a Claude, or, pressed in a tab that shows one, closes them all.
 Shown or hidden is remembered: while shown, a tab that gets a Claude gets a panel too, and it comes
 back after a restart. Focus it like any pane; `j`/`k` move, `Enter` opens or closes a chapter or opens
-`ct see` at a prompt in a popup, `q` closes it. Every panel is as wide as herdr's sidebar (`sidebar_width`) and keeps that width through window
+`ct see` at a prompt in a popup, `q` closes it. A panel never outlives what it sits beside: close the rest of a tab and its panel closes too, taking
+the tab with it. Every panel is as wide as herdr's sidebar (`sidebar_width`) and keeps that width through window
 resizes and splits; `CT_PANEL_WIDTH` sets another width.
 
 ## Keys (in the pane)

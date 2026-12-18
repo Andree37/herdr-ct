@@ -9,6 +9,8 @@
 #                     (startup); in an event hook, only the event's own tab, so
 #                     a panel you closed with q stays closed
 #   panel.sh fit      every panel back to its width (after a resize or a split)
+#   panel.sh prune    close every panel left alone in its tab (you closed the
+#                     rest), so the tab goes with it
 #
 # Every panel is as wide as herdr's sidebar (`sidebar_width` in herdr's config,
 # else herdr's default 26); CT_PANEL_WIDTH sets another width.
@@ -85,6 +87,15 @@ EOF
     done
 }
 
+# a panel is beside something: once everything else in its tab is closed, it
+# closes too
+prune() {
+    for p in $(panes | jq -rs --arg t "$title" '
+        group_by(.tab_id)[] | select(all(.[]; .terminal_title == $t)) | .[].pane_id' 2>/dev/null); do
+        "$herdr" pane close "$p" >/dev/null 2>&1
+    done
+}
+
 fit() {
     for p in $(panes | jq -r --arg t "$title" 'select(.terminal_title == $t) | .pane_id'); do fit_one "$p"; done
 }
@@ -131,6 +142,7 @@ toggle)
         : > "$on"
         ensure
     fi ;;
-ensure) ensure; fit ;;
+ensure) prune; ensure; fit ;;
+prune) prune ;;
 fit) [ -f "$on" ] && fit ;;
 esac
