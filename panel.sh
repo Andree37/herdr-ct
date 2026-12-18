@@ -8,12 +8,18 @@
 #   panel.sh ensure   when on: a panel in each tab with a Claude that has none
 #                     (startup); in an event hook, only the event's own tab, so
 #                     a panel you closed with q stays closed
+#   panel.sh fit      every panel back to its width (after a resize or a split)
+#
+# Every panel is as wide as herdr's sidebar (`sidebar_width` in herdr's config,
+# else herdr's default 26); CT_PANEL_WIDTH sets another width.
 #
 # Panels are found by their terminal title, which ct panel --live sets.
 export PATH="$HOME/go/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 herdr="${HERDR_BIN_PATH:-herdr}"
 title="code-tree panel"
-width="${CT_PANEL_WIDTH:-44}"
+config="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}"
+width="${CT_PANEL_WIDTH:-$(sed -n 's/^[[:space:]]*sidebar_width[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$config" 2>/dev/null | head -1)}"
+case "$width" in ''|*[!0-9]*) width=26 ;; esac
 state="${HERDR_PLUGIN_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/herdr-ct}"
 mkdir -p "$state"
 on="$state/panel-on"
@@ -48,9 +54,33 @@ open_in() {
         [ "$(panes | jq -r --arg p "$new" 'select(.pane_id == $p) | .terminal_title')" = "$title" ] && break
         sleep 0.2
     done
-    # the split starts at half; shrink the panel to about $width columns
-    amount=$(awk -v w="$w" -v p="$width" 'BEGIN { a = 0.5 - p / w; if (a < 0) a = 0; if (a > 0.45) a = 0.45; printf "%.3f", a }')
-    [ "$amount" = 0.000 ] || "$herdr" pane resize --pane "$new" --direction right --amount "$amount" >/dev/null 2>&1
+    fit_one "$new"
+}
+
+# fit_one PANE: resize a panel to exactly $width columns. A resize moves the
+# split by a share of the split's width (the panel and its left neighbour), so
+# measure, move, and measure again until it is exact.
+fit_one() {
+    for _ in 1 2 3 4 5 6; do
+        l=$("$herdr" pane layout --pane "$1" 2>/dev/null) || return 0
+        set -- "$1" $(printf '%s' "$l" | jq -r --arg p "$1" '
+            .result.layout.panes as $ps
+            | ($ps[] | select(.pane_id == $p) | .rect) as $r
+            | ([$ps[] | select(.rect.x + .rect.width + 1 >= $r.x and .rect.x + .rect.width <= $r.x
+                and .rect.y < $r.y + $r.height and .rect.y + .rect.height > $r.y) | .rect.width] | max // 0) as $left
+            | "\($r.width) \($r.width + $left)"' 2>/dev/null)
+        cur=${2:-}; span=${3:-0}
+        [ -n "$cur" ] && [ "$span" -gt 0 ] || return 0
+        [ "$cur" -eq "$width" ] && return 0
+        diff=$((cur - width)); dir=right
+        [ "$diff" -lt 0 ] && { diff=$((-diff)); dir=left; }
+        amount=$(awk -v d="$diff" -v s="$span" 'BEGIN { printf "%.4f", d / s }')
+        "$herdr" pane resize --pane "$1" --direction "$dir" --amount "$amount" >/dev/null 2>&1 || return 0
+    done
+}
+
+fit() {
+    for p in $(panes | jq -r --arg t "$title" 'select(.terminal_title == $t) | .pane_id'); do fit_one "$p"; done
 }
 
 ensure() {
@@ -72,7 +102,10 @@ ensure() {
 # A lock older than a minute is from a run that was killed: taken over.
 lock="$state/panel.lock"
 got=""
-for _ in $(seq 100); do
+# fit runs on every layout change, its own resizes included: when another run
+# holds the lock, that run leaves the panels fitted.
+tries=100; [ "${1:-}" = fit ] && tries=1
+for _ in $(seq "$tries"); do
     if mkdir "$lock" 2>/dev/null; then got=1; break; fi
     [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ] && rmdir "$lock" 2>/dev/null
     sleep 0.1
@@ -92,5 +125,6 @@ toggle)
         : > "$on"
         ensure
     fi ;;
-ensure) ensure ;;
+ensure) ensure; fit ;;
+fit) [ -f "$on" ] && fit ;;
 esac

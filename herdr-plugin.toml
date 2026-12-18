@@ -1,6 +1,6 @@
 id = "andree37.ct"
 name = "code-tree"
-version = "0.2.0"
+version = "0.2.1"
 min_herdr_version = "0.9.0"
 description = "A live code-tree pane beside your agent: answer, accept, decide and talk to it about each node"
 platforms = ["linux", "macos"]
@@ -49,3 +49,13 @@ command = ["sh", "panel.sh", "ensure"]
 
 [[startup]]
 command = ["sh", "panel.sh", "ensure"]
+
+# Every panel keeps the sidebar's width: after a window resize, a split, or on
+# a tab you come back to.
+[[events]]
+on = "layout.updated"
+command = ["sh", "panel.sh", "fit"]
+
+[[events]]
+on = "tab.focused"
+command = ["sh", "panel.sh", "fit"]
