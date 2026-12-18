@@ -57,24 +57,30 @@ open_in() {
     fit_one "$new"
 }
 
-# fit_one PANE: resize a panel to exactly $width columns. A resize moves the
-# split by a share of the split's width (the panel and its left neighbour), so
-# measure, move, and measure again until it is exact.
+# fit_one PANE: resize a panel to exactly $width columns. herdr gives the
+# split's ratio and width; its left side is round(width * ratio) columns, so
+# the ratio for an exact panel width is known and one resize gets there (a
+# second only if herdr rounds the other way). Never more: a panel that cannot
+# be exact is left alone rather than jumping back and forth.
 fit_one() {
-    for _ in 1 2 3 4 5 6; do
+    for _ in 1 2; do
         l=$("$herdr" pane layout --pane "$1" 2>/dev/null) || return 0
-        set -- "$1" $(printf '%s' "$l" | jq -r --arg p "$1" '
-            .result.layout.panes as $ps
-            | ($ps[] | select(.pane_id == $p) | .rect) as $r
-            | ([$ps[] | select(.rect.x + .rect.width + 1 >= $r.x and .rect.x + .rect.width <= $r.x
-                and .rect.y < $r.y + $r.height and .rect.y + .rect.height > $r.y) | .rect.width] | max // 0) as $left
-            | "\($r.width) \($r.width + $left)"' 2>/dev/null)
-        cur=${2:-}; span=${3:-0}
-        [ -n "$cur" ] && [ "$span" -gt 0 ] || return 0
+        read -r cur ratio span <<EOF
+$(printf '%s' "$l" | jq -r --arg p "$1" '
+    .result.layout as $L
+    | ($L.panes[] | select(.pane_id == $p) | .rect) as $r
+    | ([$L.splits[]? | select(.direction == "right" and .rect.x < $r.x
+          and .rect.x + .rect.width == $r.x + $r.width
+          and .rect.y <= $r.y and .rect.y + .rect.height >= $r.y + $r.height)]
+       | min_by(.rect.width)) as $s
+    | if $s == null then "" else "\($r.width) \($s.ratio) \($s.rect.width)" end' 2>/dev/null)
+EOF
+        [ -n "${span:-}" ] || return 0
         [ "$cur" -eq "$width" ] && return 0
-        diff=$((cur - width)); dir=right
-        [ "$diff" -lt 0 ] && { diff=$((-diff)); dir=left; }
-        amount=$(awk -v d="$diff" -v s="$span" 'BEGIN { printf "%.4f", d / s }')
+        # the left side should be span - width columns: aim at the middle of that
+        amount=$(awk -v r="$ratio" -v s="$span" -v w="$width" 'BEGIN {
+            t = (s - w) / s; d = r - t; if (d < 0) d = -d; printf "%.6f", d }')
+        if [ "$cur" -lt "$width" ]; then dir=left; else dir=right; fi
         "$herdr" pane resize --pane "$1" --direction "$dir" --amount "$amount" >/dev/null 2>&1 || return 0
     done
 }
