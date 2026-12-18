@@ -38,6 +38,13 @@ title = "code-tree panel"
 placement = "split"
 command = ["sh", "-c", "PATH=\"$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH\" exec ct panel --live"]
 
+# A file's history (lazygit filtered to it), opened from the panel's file list.
+[[panes]]
+id = "files"
+title = "File history"
+placement = "popup"
+command = ["sh", "-c", "exec sh \"$HERDR_PLUGIN_ROOT/files.sh\""]
+
 [[actions]]
 id = "panel"
 title = "code-tree panel in every tab (show or hide)"
